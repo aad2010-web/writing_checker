@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Writing Checker</title>
+<style>
+:root{--bg:#eaf2ff;--card:#fff;--ink:#0f2a4d;--mut:#5b7191;--acc:#1a6dff;--acc2:#e1edff;--line:#cfe0f7;--on:#fff;color-scheme:light;box-sizing:border-box}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1a30;--card:#12294a;--ink:#eaf2ff;--mut:#9db4d6;--acc:#5b9bff;--acc2:#1a3a68;--line:#25477a;--on:#06142b;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0b1a30;--card:#12294a;--ink:#eaf2ff;--mut:#9db4d6;--acc:#5b9bff;--acc2:#1a3a68;--line:#25477a;--on:#06142b;color-scheme:dark}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+.pw{position:relative}.pw input{padding-right:52px}
+.pw button{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;border-radius:12px;font-size:20px;cursor:pointer}
+.pw button:hover{background:var(--acc2)}
+.pw svg{width:22px;height:22px;stroke:var(--mut)}
+#tabs svg{width:22px;height:22px;vertical-align:top}
+.pvw{position:relative;display:inline-block;max-width:100%;margin-top:8px}
+.pvw .pv{display:block;margin-top:0}
+.rm{position:absolute;top:8px;right:8px;background:rgba(15,42,77,.88);color:#fff;border:0;border-radius:10px;padding:5px 12px;font:600 13px inherit;font-family:inherit;cursor:pointer}
+.fb{background:var(--acc2);color:var(--acc);border:1.5px solid var(--acc);border-radius:12px;padding:8px 14px;font:600 15px inherit;font-family:inherit;cursor:pointer}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;justify-content:center}
+#shell{width:100%;max-width:480px;height:100%;display:flex;flex-direction:column;background:var(--bg);position:relative}
+#bar{padding:calc(14px + env(safe-area-inset-top,0px)) 18px 14px;background:var(--acc);color:var(--on);border-radius:0 0 26px 26px;display:flex;align-items:center;gap:10px;min-height:64px}
+#bar h1{font-size:20px;margin:0;flex:1}
+#bar button{background:rgba(255,255,255,.22);border:0;border-radius:12px;color:var(--on);font:inherit;padding:6px 12px;cursor:pointer}
+#view{flex:1;overflow-y:auto;padding:18px 16px 24px}
+#tabs{display:flex;background:var(--card);border-top:1px solid var(--line);padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+#tabs button{flex:1;border:0;background:none;color:var(--mut);font:600 12px inherit;font-family:inherit;padding:8px 4px;border-radius:14px;cursor:pointer}
+#tabs button i{display:block;font-style:normal;font-size:22px;line-height:1.1}
+#tabs button.on{color:var(--acc);background:var(--acc2)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px;margin-bottom:14px}
+h2{font-size:20px;margin:0 0 10px}
+.mut{color:var(--mut);font-size:14px}
+label{display:block;font-weight:600;margin:12px 0 6px}
+input[type=text],input[type=email],input[type=password],textarea{width:100%;padding:12px 14px;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);font:inherit}
+textarea{min-height:180px;resize:vertical}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.btn{width:100%;background:var(--acc);color:var(--on);border:0;border-radius:16px;padding:14px;font:700 16px inherit;font-family:inherit;margin-top:16px;cursor:pointer}
+.btn:disabled{opacity:.55}
+.link{background:none;border:0;color:var(--acc);font:inherit;padding:8px 0;cursor:pointer;text-decoration:underline}
+.task{display:block;width:100%;text-align:left;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:18px;margin-bottom:12px;cursor:pointer;color:var(--ink);font:inherit}
+.task:active{background:var(--acc2);border-color:var(--acc)}
+.task b{display:block;font-size:19px;color:var(--acc)}
+.err{color:#d32f2f;margin-top:10px;font-size:14px}
+.pv{max-width:100%;max-height:200px;border-radius:14px;margin-top:8px}
+.band{display:inline-block;background:var(--acc);color:var(--on);border-radius:18px;padding:6px 20px;font:700 34px inherit}
+.crit{background:var(--acc2);border-radius:14px;padding:12px 14px;margin-top:10px}
+.crit b{display:flex;justify-content:space-between}
+.crit p{margin:4px 0 0;font-size:15px}
+ul{padding-left:20px;margin:4px 0}
+.fixed{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px;font-size:15px}
+.hist{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;color:var(--ink);font:inherit;cursor:pointer}
+.hist .b{background:var(--acc);color:var(--on);border-radius:12px;padding:2px 12px;font-weight:700}
+</style>
+</head>
+<body>
+<div id="shell">
+  <div id="bar"><h1 id="ttl">Writing Checker</h1></div>
+  <div id="view"></div>
+  <nav id="tabs" hidden>
+    
+    <button data-t="hist"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></i>History</button>
+    <button data-t="check"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></i>Home</button>
+    <button data-t="me"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4.4 3.6-7 8-7s8 2.6 8 7"/></svg></i>Profile</button>
+  </nav>
+</div>
+<script>
+const $=id=>document.getElementById(id),view=$("view"),tabs=$("tabs"),ttl=$("ttl");
+let user=null,task=null,sample=null,img=null;
+const S={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
+const mk=h=>{const d=document.createElement("div");d.innerHTML=h;return d.firstElementChild};
+const tx=(n,s)=>{n.textContent=s;return n};
+const val=id=>$(id).value.trim();
+
+function tab(name){
+  tabs.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.t===name));
+  ({check:pick,hist:history,me:profile})[name]();
+}
+tabs.querySelectorAll("button").forEach(b=>b.onclick=()=>tab(b.dataset.t));
+
+function auth(){
+  tabs.hidden=true;ttl.textContent="Writing Checker";
+  view.innerHTML=`<div class="card"><h2>Welcome!</h2>
+  <label for="n">Your name</label><input id="n" type="text" autocomplete="name">
+  <label for="e">Email</label><input id="e" type="email" autocomplete="email">
+  <label for="p">Password</label><div class="pw"><input id="p" type="password" autocomplete="new-password"><button type="button" id="eye" aria-label="Show password"><svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div>
+  <div class="err" id="er"></div><button class="btn" id="go">Sign up</button>
+  <p class="mut">Already have an account? Enter your email and password and press the button again.</p></div>`;
+  const EYE_ON='<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',EYE_OFF='<svg viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><line x1="3" y1="3" x2="21" y2="21"/></svg>';
+  $("eye").onclick=()=>{const p=$("p"),s=p.type==="password";p.type=s?"text":"password";$("eye").innerHTML=s?EYE_OFF:EYE_ON;$("eye").setAttribute("aria-label",s?"Hide password":"Show password")};
+  $("go").onclick=()=>{
+    const n=val("n"),e=val("e").toLowerCase(),p=val("p"),er=$("er");
+    if(!/^\S+@\S+\.\S+$/.test(e))return er.textContent="Invalid email.";
+    if(p.length<6)return er.textContent="Password must be at least 6 characters.";
+    const a=S.get("wa_acc_"+e);
+    if(a&&a.p!==p)return er.textContent="Wrong password.";
+    if(!a&&!n)return er.textContent="Enter your name.";
+    const u=a||{name:n,p};if(!a)S.set("wa_acc_"+e,u);
+    user={name:u.name,email:e};S.set("wa_user",user);tabs.hidden=false;tab("check");
+  };
+}
+
+function pick(){
+  ttl.textContent="Writing type";
+  view.innerHTML=`<p class="mut">Choose the type of your writing.</p>
+  <button class="task" data-t="1"><b>Task 1</b><span class="mut">Describe a chart, table or diagram</span></button>
+  <button class="task" data-t="2"><b>Task 2</b><span class="mut">Essay on a given topic</span></button>`;
+  view.querySelectorAll(".task").forEach(b=>b.onclick=()=>{task=b.dataset.t;form()});
+}
+
+function form(){
+  img=null;ttl.textContent="Task "+task;
+  view.innerHTML=`<div class="card">
+  ${task==="1"?`<label for="im">Image</label><div><button type="button" class="fb" id="fbtn">Choose file</button> <span class="mut" id="fn">No file chosen</span></div><input id="im" type="file" accept="image/*" hidden><div id="pvw" class="pvw" hidden><img id="pv" class="pv" alt=""><button type="button" id="rm" class="rm">Remove</button></div>`:""}
+  ${task==="2"?`<label for="tp">Topic</label><textarea id="tp" style="min-height:80px"></textarea>`:""}
+  <label for="wr">Your writing</label><textarea id="wr"></textarea><div class="mut" id="wc">0 words</div>
+  <div class="err" id="er"></div><button class="btn" id="chk">Start checking</button>
+  <button class="link" id="back">Back</button></div><div id="out"></div>`;
+  $("wr").oninput=()=>{const w=val("wr");$("wc").textContent=(w?w.split(/\s+/).length:0)+" words"};
+  $("back").onclick=pick;
+  if(task==="1")$("fbtn").onclick=()=>$("im").click();
+  if(task==="1")$("rm").onclick=()=>{img=null;$("im").value="";$("pvw").hidden=true;$("fn").textContent="No file chosen"};
+  if(task==="1")$("im").onchange=e=>{img=e.target.files[0]||null;$("fn").textContent=img?img.name:"No file chosen";const p=$("pv"),w=$("pvw");if(img){p.src=URL.createObjectURL(img);w.hidden=false}else w.hidden=true};
+  $("chk").onclick=check;
+}
+
+async function check(){
+  const er=$("er"),btn=$("chk"),out=$("out"),topic=task==="2"?val("tp"):"",text=val("wr");er.textContent="";out.textContent="";
+  if(task==="1"&&!img)return er.textContent="Upload an image for Task 1.";
+  if(task==="2"&&!topic)return er.textContent="Enter the topic.";
+  if(text.split(/\s+/).length<30)return er.textContent="Your writing is too short.";
+  btn.disabled=true;btn.textContent="Checking...";
+  try{
+    const body={task,topic,text};
+    if(task==="1"&&img)body.image=await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result);f.onerror=no;f.readAsDataURL(img)});
+    const res=await fetch("/api/check",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    if(!res.ok)throw new Error("fail");
+    const r=await res.json();
+    const h=S.get("wa_h_"+user.email)||[];
+    h.unshift({task,topic:(topic||"Image-based").slice(0,80),date:new Date().toLocaleDateString("en-US"),r});S.set("wa_h_"+user.email,h.slice(0,20));
+    out.append(result(r));out.scrollIntoView({behavior:"smooth"});
+  }catch(e){er.textContent=e&&e.code==="not_granted"?"Please allow access and try again.":"Something went wrong. Please try again in a moment."}
+  btn.disabled=false;btn.textContent="Start checking";
+}
+
+function result(r){
+  const w=document.createElement("div");
+  const c=mk('<div class="card"><h2>Result</h2><div class="mut">Overall band</div><div class="band"></div></div>');
+  tx(c.querySelector(".band"),String(r.overall));
+  (r.criteria||[]).forEach(k=>{const d=mk('<div class="crit"><b><span></span><span></span></b><p></p></div>');const s=d.querySelectorAll("span");tx(s[0],k.name);tx(s[1],String(k.band));tx(d.querySelector("p"),k.comment);c.append(d)});
+  w.append(c);
+  [["Strengths",r.strengths],["Areas to improve",r.improvements]].forEach(([h,a])=>{
+    const d=mk('<div class="card"><h2></h2><ul></ul></div>');tx(d.querySelector("h2"),h);
+    (a||[]).forEach(x=>d.querySelector("ul").append(tx(document.createElement("li"),x)));w.append(d)});
+  const f=mk('<div class="card"><h2>Improved version</h2><div class="fixed"></div></div>');tx(f.querySelector(".fixed"),r.corrected||"");w.append(f);
+  return w;
+}
+
+function history(){
+  ttl.textContent="History";view.textContent="";
+  const h=S.get("wa_h_"+user.email)||[];
+  if(!h.length){view.append(tx(mk('<p class="mut"></p>'),"No checks yet. Submit your first writing."));return}
+  h.forEach(x=>{const b=mk('<button class="hist"><span><b></b><br><span class="mut"></span></span><span class="b"></span></button>');
+    tx(b.querySelector("b"),"Task "+x.task+": "+x.topic);tx(b.querySelector(".mut"),x.date);tx(b.querySelector(".b"),String(x.r.overall));
+    b.onclick=()=>{view.textContent="";ttl.textContent="Task "+x.task;view.append(result(x.r));const bk=tx(mk('<button class="link"></button>'),"Back");bk.onclick=history;view.append(bk)};
+    view.append(b)});
+}
+
+function profile(){
+  ttl.textContent="Profile";
+  view.innerHTML=`<div class="card"><h2></h2><p class="mut"></p><button class="btn" id="out">Sign out</button></div>`;
+  tx(view.querySelector("h2"),user.name);tx(view.querySelector("p"),user.email);
+  $("out").onclick=()=>{S.del("wa_user");user=null;auth()};
+}
+
+user=S.get("wa_user");
+if(user){tabs.hidden=false;tab("check")}else auth();
+</script>
+</body>
+</html>
